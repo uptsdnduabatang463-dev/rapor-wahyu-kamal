@@ -58,7 +58,7 @@ interface KehadiranData {
 }
 
 const endpoint =
-  "https://script.google.com/macros/s/AKfycbwA37WSTYL1g9rVs-jlJ_5qph519LCl0iJqVS603XQ9YysJMSLLcY-S8aD2KQM2BlQt/exec";
+  "https://script.google.com/macros/s/AKfycbxHnvWC_KwLPbLmOIUP_kh_G3BWqBaJxG_gKvDy8D0xE3MARNQSGkmxo_fJX8yf1fEm/exec";
 
 const throttle = (func: Function, delay: number) => {
   let timeoutId: ReturnType<typeof setTimeout> | null = null;
@@ -9057,6 +9057,40 @@ const DataKokurikuler = () => {
     }
   };
 
+  const handleClearAll = async () => {
+    const sheetName = `DataKokurikuler${selectedSemester}`;
+    if (
+      !window.confirm(
+        `Hapus SEMUA nilai kokurikuler Semester ${selectedSemester}?`
+      )
+    )
+      return;
+
+    setIsSaving(true);
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "clear_kokurikuler", sheetName }),
+      });
+      const result = await res.json();
+      if (!result.success) throw new Error(result.error || "Gagal menghapus");
+
+      // muat ulang agar kolom Deskripsi ikut diperbarui
+      const fresh = await fetch(`${endpoint}?sheet=${sheetName}`);
+      const jsonData = await fresh.json();
+      setData(jsonData);
+      updateLocalData("kokurikuler", jsonData);
+      setChangedRows(new Set());
+      setIsEditing(false);
+      alert("✅ Data kokurikuler berhasil dikosongkan.");
+    } catch (err) {
+      alert("❌ " + (err instanceof Error ? err.message : "Unknown error"));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   if (loading)
     return (
       <div style={{ textAlign: "center", padding: "20px" }}>Loading...</div>
@@ -9089,7 +9123,8 @@ const DataKokurikuler = () => {
   const displayHeaders = headers.map((header) => data[0][header] || "");
   const actualData = data
     .slice(1)
-    .filter((row) => row["Data1"] && String(row["Data1"]).trim() !== "");
+    .map((row, idx) => ({ row, idx })) // simpan nomor baris asli
+    .filter(({ row }) => row["Data1"] && String(row["Data1"]).trim() !== "");
 
   // Data1=nama siswa (frozen, readonly)
   // Data2-Data9 = kolom nilai kokurikuler (editable)
@@ -9185,6 +9220,22 @@ const DataKokurikuler = () => {
         >
           {isEditing ? "❌ Batal Edit" : "✏️ Edit"}
         </button>
+        <button
+          onClick={handleClearAll}
+          disabled={isSaving}
+          style={{
+            padding: "12px 24px",
+            backgroundColor: isSaving ? "#ccc" : "#795548",
+            color: "white",
+            border: "none",
+            borderRadius: "4px",
+            cursor: isSaving ? "not-allowed" : "pointer",
+            fontWeight: "bold",
+            fontSize: "16px",
+          }}
+        >
+          🗑️ Hapus Data
+        </button>
       </div>
 
       <div
@@ -9256,7 +9307,7 @@ const DataKokurikuler = () => {
             </tr>
           </thead>
           <tbody>
-            {actualData.map((row, rowIndex) => (
+            {actualData.map(({ row, idx }, rowIndex) => (
               <tr
                 key={rowIndex}
                 style={{
@@ -9319,7 +9370,7 @@ const DataKokurikuler = () => {
                         <select
                           value={row[header] || ""}
                           onChange={(e) =>
-                            handleInputChange(rowIndex, header, e.target.value)
+                            handleInputChange(idx, header, e.target.value)
                           }
                           disabled={!isEditing}
                           style={{
@@ -9472,6 +9523,38 @@ const DataEkstrakurikuler = () => {
     }
   };
 
+  const handleClearAll = async () => {
+    const sheetName = `DataEkstrakurikuler${selectedSemester}`;
+    if (
+      !window.confirm(
+        `Hapus SEMUA data ekstrakurikuler Semester ${selectedSemester}?`
+      )
+    )
+      return;
+
+    setIsSaving(true);
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "clear_ekstrakurikuler", sheetName }),
+      });
+      const result = await res.json();
+      if (!result.success)
+        throw new Error(result.error || result.stack || "Gagal menghapus");
+
+      const fresh = await fetch(`${endpoint}?sheet=${sheetName}`);
+      setData(await fresh.json());
+      setChangedRows(new Set());
+      setIsEditing(false);
+      alert("✅ Data ekstrakurikuler berhasil dikosongkan.");
+    } catch (err) {
+      alert("❌ " + (err instanceof Error ? err.message : "Unknown error"));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   if (loading)
     return (
       <div style={{ textAlign: "center", padding: "20px" }}>Loading...</div>
@@ -9590,6 +9673,22 @@ const DataEkstrakurikuler = () => {
           }}
         >
           {isEditing ? "❌ Batal Edit" : "✏️ Edit"}
+        </button>
+        <button
+          onClick={handleClearAll}
+          disabled={isSaving}
+          style={{
+            padding: "12px 24px",
+            backgroundColor: isSaving ? "#ccc" : "#795548",
+            color: "white",
+            border: "none",
+            borderRadius: "4px",
+            cursor: isSaving ? "not-allowed" : "pointer",
+            fontWeight: "bold",
+            fontSize: "16px",
+          }}
+        >
+          🗑️ Hapus Data
         </button>
       </div>
 
