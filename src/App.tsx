@@ -4092,7 +4092,7 @@ const DataSekolah = () => {
             />
           </div>
 
-                    <input
+          <input
             type="text"
             placeholder="Kecamatan"
             value={kecamatan}
@@ -11264,6 +11264,39 @@ const DataSiswa = () => {
   );
 };
 
+const normMapel = (s: any) =>
+  String(s ?? "")
+    .replace(/[\u200B\u200C\u200D\uFEFF]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toUpperCase();
+
+const getNilaiMapel = (
+  rowData: any,
+  headerRow: any,
+  mapel: string,
+  fallbackIndex: number
+): string => {
+  const cols = [
+    "Data6",
+    "Data7",
+    "Data8",
+    "Data9",
+    "Data10",
+    "Data11",
+    "Data12",
+    "Data13",
+    "Data14",
+    "Data15",
+  ];
+  const key =
+    cols.find((c) => normMapel(headerRow?.[c]) === normMapel(mapel)) ??
+    `Data${6 + fallbackIndex}`; // cadangan: cara lama
+  const v = rowData?.[key];
+  if (v === "" || v === null || v === undefined || Number(v) === 0) return "-";
+  return String(v);
+};
+
 const getFase = (kelas: string): string => {
   const kelasStr = String(kelas || "").replace(/[^0-9]/g, "");
   const kelasNum = parseInt(kelasStr);
@@ -11275,11 +11308,19 @@ const getFase = (kelas: string): string => {
 
 const PreviewRaporModal: React.FC<{
   rowData: any;
+  headerRow: any;
   selectedSemester: string;
   availableSheets: any[];
   schoolData: any;
   onClose: () => void;
-}> = ({ rowData, selectedSemester, availableSheets, schoolData, onClose }) => {
+}> = ({
+  rowData,
+  headerRow,
+  selectedSemester,
+  availableSheets,
+  schoolData,
+  onClose,
+}) => {
   const [loadingPreview, setLoadingPreview] = React.useState(true);
   const [previewData, setPreviewData] = React.useState<any>(null);
 
@@ -11376,7 +11417,7 @@ const PreviewRaporModal: React.FC<{
                 .find((r: any) => r.Data4 === namaSiswa);
               return {
                 mapel: sheet.mapel,
-                nilai: rowData[`Data${6 + index}`] || "-",
+                nilai: getNilaiMapel(rowData, headerRow, sheet.mapel, index),
                 descMin: siswa?.Data26 ? cleanText(siswa.Data26) : "",
                 descMax: siswa?.Data27 ? cleanText(siswa.Data27) : "",
               };
@@ -13288,7 +13329,7 @@ const RekapNilai = () => {
 
       y += 6;
       doc.setFontSize(12);
-            doc.text(
+      doc.text(
         `KOORDINATOR WILAYAH KECAMATAN ${
           (latestSchoolData?.kecamatan || "").toUpperCase() || "........."
         }`,
@@ -13703,9 +13744,9 @@ const RekapNilai = () => {
       // ✅ Ambil nilai dari kolom sesuai semester
       const nilaiMapel: { [key: string]: number | null } = {};
       semesterSheets.forEach((sheet, index) => {
-        const dataKey = `Data${6 + index}`;
-        const nilaiStr = rowData[dataKey];
-        nilaiMapel[sheet.mapel] = nilaiStr ? parseFloat(nilaiStr) : null;
+        const nilaiStr = getNilaiMapel(rowData, data[0], sheet.mapel, index);
+        nilaiMapel[sheet.mapel] =
+          nilaiStr !== "-" ? parseFloat(nilaiStr) : null;
       });
 
       y += 10;
@@ -15365,6 +15406,7 @@ const RekapNilai = () => {
       {previewSiswa && (
         <PreviewRaporModal
           rowData={previewSiswa}
+          headerRow={data[0]}
           selectedSemester={selectedSemester}
           availableSheets={availableSheets}
           schoolData={localSchoolData || schoolData}
