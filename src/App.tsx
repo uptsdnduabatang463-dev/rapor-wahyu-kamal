@@ -38,6 +38,7 @@ interface SchoolData {
   alamatSekolah: string;
   kodePos: string;
   desaKelurahan: string;
+  kecamatan: string;
   kabKota: string;
   provinsi: string;
   tahunPelajaran: string; // ✅ TAMBAHAN BARU
@@ -3740,6 +3741,7 @@ const DataSekolah = () => {
   const [alamatSekolah, setAlamatSekolah] = useState("");
   const [kodePos, setKodePos] = useState("");
   const [desaKelurahan, setDesaKelurahan] = useState("");
+  const [kecamatan, setKecamatan] = useState("");
   const [kabKota, setKabKota] = useState("");
   const [provinsi, setProvinsi] = useState("");
   const [tahunPelajaran, setTahunPelajaran] = useState(""); // ✅ TAMBAHAN BARU
@@ -3762,6 +3764,7 @@ const DataSekolah = () => {
         setAlamatSekolah(cached.alamatSekolah || "");
         setKodePos(cached.kodePos || "");
         setDesaKelurahan(cached.desaKelurahan || "");
+        setKecamatan(cached.kecamatan || "");
         setKabKota(cached.kabKota || "");
         setProvinsi(cached.provinsi || "");
         setTahunPelajaran(cached.tahunPelajaran || "");
@@ -3794,6 +3797,7 @@ const DataSekolah = () => {
           setAlamatSekolah(record.alamatSekolah || "");
           setKodePos(record.kodePos || "");
           setDesaKelurahan(record.desaKelurahan || "");
+          setKecamatan(record.kecamatan || "");
           setKabKota(record.kabKota || "");
           setProvinsi(record.provinsi || "");
           setTahunPelajaran(record.tahunPelajaran || "");
@@ -3840,6 +3844,7 @@ const DataSekolah = () => {
       alamatSekolah,
       kodePos,
       desaKelurahan,
+      kecamatan,
       kabKota,
       provinsi,
       tahunPelajaran, // ✅ TAMBAHAN BARU
@@ -3902,6 +3907,7 @@ const DataSekolah = () => {
       alamatSekolah,
       kodePos,
       desaKelurahan,
+      kecamatan,
       kabKota,
       provinsi,
       tahunPelajaran,
@@ -4085,6 +4091,25 @@ const DataSekolah = () => {
               }}
             />
           </div>
+
+                    <input
+            type="text"
+            placeholder="Kecamatan"
+            value={kecamatan}
+            onChange={(e) => {
+              setKecamatan(e.target.value);
+              checkChanges("kecamatan", e.target.value);
+            }}
+            disabled={isSaving || !isEditing}
+            style={{
+              width: "100%",
+              padding: "10px",
+              border: "1px solid #ddd",
+              borderRadius: "4px",
+              marginTop: "8px",
+              boxSizing: "border-box",
+            }}
+          />
 
           <div
             style={{
@@ -4686,6 +4711,7 @@ const DataSekolah = () => {
                   setAlamatSekolah(init.alamatSekolah || "");
                   setKodePos(init.kodePos || "");
                   setDesaKelurahan(init.desaKelurahan || "");
+                  setKecamatan(init.kecamatan || "");
                   setKabKota(init.kabKota || "");
                   setProvinsi(init.provinsi || "");
                   setTahunPelajaran(init.tahunPelajaran || "");
@@ -13262,9 +13288,14 @@ const RekapNilai = () => {
 
       y += 6;
       doc.setFontSize(12);
-      doc.text("KOORDINATOR WILAYAH DIKPORA KECAMATAN BISSAPPU", centerX, y, {
-        align: "center",
-      });
+            doc.text(
+        `KOORDINATOR WILAYAH DIKPORA KECAMATAN ${
+          (latestSchoolData?.kecamatan || "").toUpperCase() || "........."
+        }`,
+        centerX,
+        y,
+        { align: "center" }
+      );
 
       y += 7;
       doc.setFontSize(15);
