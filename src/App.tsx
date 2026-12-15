@@ -11317,16 +11317,6 @@ const PreviewRaporModal: React.FC<{
           .trim()
       : "";
 
-  const generateCatatan = (ranking: number | null) => {
-    if (!ranking || isNaN(ranking)) return "Terus semangat belajar ananda!";
-    if (ranking === 1) return "Pertahankan prestasi ananda!";
-    if (ranking <= 5)
-      return "Sudah baik, namun tingkatkan lagi prestasi ananda!";
-    if (ranking <= 10) return "Fokus, rajin dan lebih semangat lagi!";
-    if (ranking <= 15) return "Tingkatkan semangat ananda sewaktu belajar!";
-    return "Lebih rajin lagi mengulang pelajaran di rumah ya!";
-  };
-
   const getNilaiColor = (nilai: string) => {
     const n = parseFloat(nilai);
     if (isNaN(n)) return { bg: "#f5f5f5", color: "#999", border: "#ddd" };
@@ -11413,14 +11403,12 @@ const PreviewRaporModal: React.FC<{
         if (ekstrakurikuler.length === 0)
           ekstrakurikuler.push({ nama: "-", ket: "-" });
 
-        const ranking = rowData?.Data18 ? parseInt(rowData.Data18) : null;
-
         setPreviewData({
           nilaiMapel: deskripsiResults,
           kehadiran,
           kokurikuler,
           ekstrakurikuler,
-          catatan: generateCatatan(ranking),
+          catatan: String(rowData?.Data19 || "").trim() || "-",
         });
       } catch (err) {
         console.error(err);
@@ -12036,26 +12024,6 @@ const RekapNilai = () => {
       .replace(/\s+/g, " ")
       .replace(/\s([.,;:!?])/g, "$1")
       .trim();
-  };
-
-  const generateCatatanGuru = (ranking: number | null): string => {
-    if (!ranking || isNaN(ranking)) {
-      return "Terus semangat belajar ananda!";
-    }
-
-    if (ranking === 1) {
-      return "Pertahankan prestasi ananda!";
-    } else if (ranking >= 2 && ranking <= 5) {
-      return "Sudah baik, namun tingkatkan lagi prestasi ananda!";
-    } else if (ranking >= 6 && ranking <= 10) {
-      return "Fokus, rajin dan lebih semangat lagi!";
-    } else if (ranking >= 11 && ranking <= 15) {
-      return "Tingkatkan semangat ananda sewaktu belajar!";
-    } else if (ranking >= 16) {
-      return "Lebih rajin lagi mengulang pelajaran di rumah ya!";
-    }
-
-    return "Terus semangat belajar ananda!";
   };
 
   const downloadRekapExcel = () => {
@@ -13887,19 +13855,7 @@ const RekapNilai = () => {
 
       additionalY = doc.lastAutoTable.finalY + 10;
 
-      // Identifikasi kolom ranking (SESUAIKAN dengan kolom ranking Anda!)
-      const rankingKey = "Data18"; // ⚠️ UBAH ini sesuai kolom ranking di sheet Anda
-      const ranking = rowData[rankingKey]
-        ? parseInt(rowData[rankingKey])
-        : null;
-
-      // Generate catatan otomatis berdasarkan ranking
-      const catatan = generateCatatanGuru(ranking);
-
-      console.log("=== CATATAN GURU DEBUG ===");
-      console.log("Ranking Key:", rankingKey);
-      console.log("Ranking Value:", ranking);
-      console.log("Generated Catatan:", catatan);
+      const catatan = String(rowData.Data19 || "").trim() || "-";
 
       const remainingSpaceBeforeCatatan = PAGE_H - additionalY;
       const estimatedCatatanHeight = 25;
