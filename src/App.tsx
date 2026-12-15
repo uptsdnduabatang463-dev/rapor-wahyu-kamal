@@ -58,7 +58,7 @@ interface KehadiranData {
 }
 
 const endpoint =
-  "https://script.google.com/macros/s/AKfycbxHnvWC_KwLPbLmOIUP_kh_G3BWqBaJxG_gKvDy8D0xE3MARNQSGkmxo_fJX8yf1fEm/exec";
+  "https://script.google.com/macros/s/AKfycbzCbGdtmzLRm9r7EBk627n2z_d4n_lk1mxb1f9aArDb3TGBPKjnIiBpuqA0iUPik2BA/exec";
 
 const throttle = (func: Function, delay: number) => {
   let timeoutId: ReturnType<typeof setTimeout> | null = null;
@@ -11946,6 +11946,9 @@ const RekapNilai = () => {
     null
   );
   const [previewSiswa, setPreviewSiswa] = useState<any>(null);
+  const [catatanSiswa, setCatatanSiswa] = useState<any>(null);
+  const [teksCatatan, setTeksCatatan] = useState("");
+  const [savingCatatan, setSavingCatatan] = useState(false);
   const [isDownloadingAll, setIsDownloadingAll] = useState(false);
   const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
   const [paperSize, setPaperSize] = useState<"a4" | "f4">("a4");
@@ -14255,6 +14258,39 @@ const RekapNilai = () => {
     }
   };
 
+  const simpanCatatan = async () => {
+    if (!catatanSiswa) return;
+    setSavingCatatan(true);
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "update_catatan",
+          sheetName: `RekapNilai${selectedSemester}`,
+          rowIndex: catatanSiswa._rowIndex,
+          nama: catatanSiswa.Data1,
+          kelas: catatanSiswa.Data2,
+          catatan: teksCatatan,
+        }),
+      });
+      const result = await res.json();
+      if (!result.success) throw new Error(result.error || "Gagal menyimpan");
+
+      setData((prev) =>
+        prev.map((r) =>
+          r === catatanSiswa ? { ...r, Data19: teksCatatan.trim() } : r
+        )
+      );
+      setCatatanSiswa(null);
+      refreshRekapData(true);
+    } catch (err) {
+      alert("❌ " + (err instanceof Error ? err.message : "Unknown error"));
+    } finally {
+      setSavingCatatan(false);
+    }
+  };
+
   if (loading)
     return (
       <div style={{ textAlign: "center", padding: "20px" }}>Loading...</div>
@@ -14568,6 +14604,17 @@ const RekapNilai = () => {
               <th
                 style={{
                   padding: "8px 4px",
+                  minWidth: "200px",
+                  borderBottom: "2px solid #ddd",
+                  backgroundColor: "#f4f4f4",
+                  fontSize: "12px",
+                }}
+              >
+                Catatan
+              </th>
+              <th
+                style={{
+                  padding: "8px 4px",
                   textAlign: "center",
                   borderBottom: "2px solid #ddd",
                   fontWeight: "bold",
@@ -14648,6 +14695,16 @@ const RekapNilai = () => {
                     </td>
                   );
                 })}
+                <td
+                  style={{
+                    padding: "4px 8px",
+                    minWidth: "200px",
+                    borderBottom: "1px solid #eee",
+                    fontSize: "12px",
+                  }}
+                >
+                  {row.Data19 || "-"}
+                </td>
                 <td
                   style={{
                     padding: "4px",
@@ -14746,6 +14803,26 @@ const RekapNilai = () => {
                       );
                     })()}
 
+                    <button
+                      onClick={() => {
+                        setCatatanSiswa(row);
+                        setTeksCatatan(String(row.Data19 || ""));
+                      }}
+                      style={{
+                        padding: "6px 12px",
+                        backgroundColor: "#009688",
+                        color: "white",
+                        border: "none",
+                        borderRadius: "4px",
+                        cursor: "pointer",
+                        fontSize: "11px",
+                        fontWeight: "bold",
+                        whiteSpace: "nowrap",
+                        width: "80px",
+                      }}
+                    >
+                      📝 Catatan
+                    </button>
                     <button
                       onClick={() => setPreviewSiswa(row)}
                       style={{
@@ -15229,6 +15306,74 @@ const RekapNilai = () => {
           </tbody>
         </table>
       </div>
+      {/* ── MODAL INPUT CATATAN ── */}
+      {catatanSiswa && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: "rgba(0,0,0,0.5)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 2000,
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: "white",
+              borderRadius: "8px",
+              padding: "20px",
+              width: "90%",
+              maxWidth: "480px",
+            }}
+          >
+            <h3 style={{ marginTop: 0 }}>
+              Catatan: {catatanSiswa.Data1} (Semester {selectedSemester})
+            </h3>
+            <textarea
+              value={teksCatatan}
+              onChange={(e) => setTeksCatatan(e.target.value)}
+              rows={4}
+              autoFocus
+              placeholder="Ketik catatan guru di sini..."
+              style={{
+                width: "100%",
+                boxSizing: "border-box",
+                padding: "10px",
+                fontSize: "14px",
+              }}
+            />
+            <div
+              style={{
+                display: "flex",
+                gap: "8px",
+                justifyContent: "flex-end",
+                marginTop: "12px",
+              }}
+            >
+              <button
+                onClick={() => setCatatanSiswa(null)}
+                disabled={savingCatatan}
+                style={{ padding: "8px 16px" }}
+              >
+                Batal
+              </button>
+              <button
+                onClick={simpanCatatan}
+                disabled={savingCatatan}
+                style={{ padding: "8px 16px" }}
+              >
+                {savingCatatan ? "⏳ Menyimpan..." : "💾 Simpan"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ── MODAL PREVIEW RAPOR ── */}
       {previewSiswa && (
         <PreviewRaporModal
