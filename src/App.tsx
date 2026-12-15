@@ -13289,7 +13289,7 @@ const RekapNilai = () => {
       y += 6;
       doc.setFontSize(12);
             doc.text(
-        `KOORDINATOR WILAYAH DIKPORA KECAMATAN ${
+        `KOORDINATOR WILAYAH KECAMATAN ${
           (latestSchoolData?.kecamatan || "").toUpperCase() || "........."
         }`,
         centerX,
